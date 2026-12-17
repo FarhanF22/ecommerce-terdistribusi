@@ -1,0 +1,51 @@
+x-shard: &shard
+  image: postgres:16-alpine
+  command: ["postgres", "-c", "max_prepared_transactions=100"]
+  environment:
+    POSTGRES_USER: app
+    POSTGRES_PASSWORD: app
+    POSTGRES_DB: shop
+  # Batasi CPU agar tiap shard berperilaku seperti node kecil yang terpisah
+  cpus: "${SHARD_CPUS:-0.5}"
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U app -d shop"]
+    interval: 3s
+    retries: 20
+
+services:
+  shard1:
+    <<: *shard
+    networks: { dbnet: { ipv4_address: 172.28.5.11 } }
+    volumes: ["shard1data:/var/lib/postgresql/data"]
+  shard2:
+    <<: *shard
+    networks: { dbnet: { ipv4_address: 172.28.5.12 } }
+    volumes: ["shard2data:/var/lib/postgresql/data"]
+  shard3:
+    <<: *shard
+    networks: { dbnet: { ipv4_address: 172.28.5.13 } }
+    volumes: ["shard3data:/var/lib/postgresql/data"]
+
+  app:
+    build: ./app
+    ports: ["3000:3000"]
+    networks: [dbnet]
+    environment:
+      SHARD_COUNT: ${SHARD_COUNT:-3}
+      # IP tetap: shard yang mati tidak membuat pencarian DNS menghambat shard lain
+      SHARD_HOSTS: 172.28.5.11:5432,172.28.5.12:5432,172.28.5.13:5432
+      ALLOW_FAULT_INJECTION: "true"
+    volumes: ["coordinator:/data"]
+    restart: on-failure
+
+networks:
+  dbnet:
+    ipam:
+      config:
+        - subnet: 172.28.5.0/24
+
+volumes:
+  shard1data:
+  shard2data:
+  shard3data:
+  coordinator:

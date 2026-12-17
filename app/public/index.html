@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toko Terdistribusi</title>
+<style>
+:root{
+  --bg:#eef1fb; --card:#ffffff; --ink:#1b2140; --muted:#5d6585; --line:#dfe3f3;
+  --indigo:#4338ca; --indigo-d:#3730a3; --blue:#2563eb; --violet:#7c3aed; --teal:#0d9488; --amber:#d97706; --rose:#e11d48;
+  --ok:#047857; --ok-bg:#d1fae5; --err:#b91c1c; --err-bg:#fee2e2;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+
+header{background:linear-gradient(120deg,#312e81 0%,#4338ca 55%,#2563eb 100%);color:#fff;padding:28px 16px 64px}
+.wrap{max-width:920px;margin:0 auto}
+header h1{margin:0;font-size:28px;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:#c7d2fe}
+main{max-width:920px;margin:-40px auto 40px;padding:0 16px}
+
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:0 0 16px;box-shadow:0 6px 18px rgba(49,46,129,.08)}
+h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--indigo)}
+#sec-data h2::before{background:var(--violet)}
+#sec-order h2::before{background:var(--teal)}
+#sec-result h2::before{background:var(--amber)}
+
+label.f{display:inline-flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin:0 10px 10px 0}
+input,select{font:inherit;color:var(--ink);padding:8px 10px;width:120px;border:1px solid #c7cdea;border-radius:8px;background:#fff}
+select{width:auto;min-width:200px}
+input:focus,select:focus,button:focus-visible{outline:3px solid #a5b4fc;outline-offset:1px;border-color:var(--indigo)}
+
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-weight:600;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:var(--indigo);transition:filter .15s,transform .05s}
+button:hover{filter:brightness(1.1)}
+button:active{transform:translateY(1px)}
+.b-single{background:var(--blue)}
+.b-scatter{background:var(--violet)}
+.b-replica{background:var(--teal)}
+.b-agg{background:var(--amber)}
+.b-order{background:var(--rose)}
+.b-ghost{background:#eef0fb;color:var(--indigo-d)}
+.check{display:inline-flex;align-items:center;gap:6px;color:var(--muted);cursor:pointer}
+.check input{width:auto;margin:0}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+
+#health{display:flex;flex-wrap:wrap;gap:8px}
+#health span{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:600}
+#health span::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+#health .ok{background:var(--ok-bg);color:var(--ok)}
+#health .err{background:var(--err-bg);color:var(--err)}
+
+#status{display:inline-block;margin-bottom:10px;padding:6px 12px;border-radius:8px;font-size:14px;font-weight:600;background:#eef0fb;color:var(--indigo-d)}
+#status:empty{display:none}
+#status.ok{background:var(--ok-bg);color:var(--ok)}
+#status.err{background:var(--err-bg);color:var(--err)}
+
+#out{overflow:auto;max-height:460px;border-radius:10px}
+#out:empty::before{content:"Klik salah satu tombol untuk melihat hasilnya.";color:var(--muted)}
+#out table{border-collapse:separate;border-spacing:0;width:100%;margin:0 0 14px;font-size:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#out th{background:#eef0fb;color:var(--indigo-d);text-align:left;padding:8px 12px;font-weight:600;white-space:nowrap;position:sticky;top:0}
+#out td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top;word-break:break-word}
+#out tr:nth-child(even) td{background:#f8f9fe}
+#out tr:hover td{background:#eef2ff}
+
+@media (max-width:560px){
+  header h1{font-size:24px}
+  input,select{width:100%}
+  label.f{width:calc(50% - 10px)}
+  label.f.wide{width:100%}
+  .row button{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Toko Terdistribusi</h1>
+  <p>E-commerce dengan 3 shard PostgreSQL dan transaksi 2PC</p>
+</div></header>
+
+<main>
+<section id="sec-health"><h2>Status shard</h2><div id="health">memuat...</div></section>
+
+<section id="sec-data"><h2>Data</h2>
+  <label class="f">ID pelanggan <input id="cid" type="number" value="7"></label>
+  <div class="row">
+    <button class="b-single" onclick="get('/customers/'+v('cid'))">Detail (satu shard)</button>
+    <button class="b-scatter" onclick="get('/customers?limit=20'+part())">Daftar pelanggan (scatter-gather)</button>
+    <button class="b-replica" onclick="get('/products')">Produk</button>
+    <button class="b-agg" onclick="get('/reports/sales?x=1'+part())">Laporan penjualan</button>
+    <label class="check"><input id="partial" type="checkbox"> izinkan hasil sebagian</label>
+  </div>
+</section>
+
+<section id="sec-order"><h2>Buat pesanan (2PC lintas shard)</h2>
+  <div class="row" style="align-items:flex-end">
+    <label class="f">Pelanggan <input id="ocid" type="number" value="7"></label>
+    <label class="f">Produk <input id="pid" type="number" value="2"></label>
+    <label class="f">Jumlah <input id="qty" type="number" value="1"></label>
+    <label class="f wide">Skenario
+      <select id="fail">
+        <option value="">Normal</option>
+        <option value="vote_no">Simulasi vote NO</option>
+        <option value="crash_after_prepare">Crash setelah PREPARE</option>
+        <option value="crash_after_decision">Crash setelah keputusan COMMIT</option>
+      </select>
+    </label>
+  </div>
+  <div class="row">
+    <button class="b-order" onclick="order()">Pesan</button>
+    <button class="b-ghost" onclick="get('/products/'+v('pid'))">Cek stok</button>
+  </div>
+</section>
+
+<section id="sec-result"><h2>Hasil</h2><div id="status"></div><div id="out">Klik salah satu tombol.</div></section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const v = (id) => encodeURIComponent($(id).value);
+const part = () => $('partial').checked ? '&partial=true' : '';
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+const cell = (x) => x !== null && typeof x === 'object' ? JSON.stringify(x) : String(x);
+
+function table(rows) {
+  const t = el('table'), head = el('tr'), keys = Object.keys(rows[0]);
+  keys.forEach((k) => head.append(el('th', k)));
+  t.append(head);
+  rows.forEach((r) => { const tr = el('tr'); keys.forEach((k) => tr.append(el('td', cell(r[k])))); t.append(tr); });
+  return t;
+}
+
+function show(data) {
+  const { data: list, orders, tx, ...info } = data;
+  $('out').replaceChildren();
+  if (Object.keys(info).length) $('out').append(table([info]));
+  if (tx) $('out').append(table([tx]));
+  for (const rows of [list, orders]) if (rows?.length) $('out').append(table(rows));
+}
+
+async function get(url, options) {
+  $('status').className = '';
+  $('status').textContent = 'memproses...';
+  const start = performance.now();
+  try {
+    const r = await fetch(url, options);
+    const data = await r.json();
+    $('status').className = r.ok ? 'ok' : 'err';
+    $('status').textContent = `${options?.method || 'GET'} ${url} : HTTP ${r.status}, ${Math.round(performance.now() - start)} ms`;
+    show(data);
+  } catch {
+    $('status').className = 'err';
+    $('status').textContent = 'Tidak ada jawaban (koordinator crash atau mati). Tunggu beberapa detik, lalu cek stok.';
+    $('out').replaceChildren();
+  }
+}
+
+function order() {
+  const fail = v('fail');
+  get('/orders' + (fail ? '?fail=' + fail : ''), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: Number($('ocid').value),
+      items: [{ productId: Number($('pid').value), qty: Number($('qty').value) }] }),
+  });
+}
+
+async function health() {
+  try {
+    const h = await (await fetch('/health')).json();
+    $('health').replaceChildren(...Array.from({ length: h.shardCount }, (_, i) => {
+      const down = h.down.includes(`shard${i + 1}`);
+      const s = el('span', `shard${i + 1}: ${down ? 'MATI' : 'hidup'}`);
+      s.className = down ? 'err' : 'ok';
+      return s;
+    }));
+  } catch { $('health').textContent = 'aplikasi tidak menjawab'; }
+}
+health(); setInterval(health, 3000);
+</script>
+</body>
+</html>
